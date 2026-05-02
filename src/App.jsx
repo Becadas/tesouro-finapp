@@ -107,46 +107,11 @@ const today = new Date();
 const ymd = (d) => d.toISOString().slice(0, 10);
 const daysAgo = (n) => { const d = new Date(today); d.setDate(d.getDate() - n); return ymd(d); };
 
-const SAMPLE_ACCOUNTS = [
-  { id: 'acc-1', name: 'Conta Corrente', type: 'checking', balance: 4250.80, color: '#c8e87c', icon: 'bank' },
-  { id: 'acc-2', name: 'Poupança',       type: 'savings',  balance: 8500.00, color: '#86c46a', icon: 'cash' },
-  { id: 'acc-3', name: 'Nubank',         type: 'credit',   balance: 0, limit: 3000, invoice: 845.30, dueDay: 10, icon: 'card' },
-  { id: 'acc-4', name: 'Carteira',       type: 'cash',     balance: 180.00, color: '#e8c46a', icon: 'cash' },
-];
-
-const SAMPLE_TRANSACTIONS = [
-  { id: 't1', type: 'income',  amount: 5500,   date: daysAgo(28), description: 'Salário',        categoryId: 'cat-salary',    accountId: 'acc-1' },
-  { id: 't2', type: 'expense', amount: 1800,   date: daysAgo(27), description: 'Aluguel',        categoryId: 'cat-home',      accountId: 'acc-1' },
-  { id: 't3', type: 'expense', amount: 320.50, date: daysAgo(25), description: 'Mercado Extra',  categoryId: 'cat-food',      accountId: 'acc-3' },
-  { id: 't4', type: 'expense', amount: 55.90,  date: daysAgo(22), description: 'Netflix',        categoryId: 'cat-leisure',   accountId: 'acc-3', recurring: true },
-  { id: 't5', type: 'expense', amount: 380,    date: daysAgo(20), description: 'Combustível',    categoryId: 'cat-transport', accountId: 'acc-1' },
-  { id: 't6', type: 'expense', amount: 89.90,  date: daysAgo(18), description: 'Farmácia',       categoryId: 'cat-health',    accountId: 'acc-3' },
-  { id: 't7', type: 'expense', amount: 21.90,  date: daysAgo(17), description: 'Spotify',        categoryId: 'cat-leisure',   accountId: 'acc-3', recurring: true },
-  { id: 't8', type: 'expense', amount: 245.00, date: daysAgo(15), description: 'Mercado',        categoryId: 'cat-food',      accountId: 'acc-1' },
-  { id: 't9', type: 'expense', amount: 67.50,  date: daysAgo(12), description: 'Uber',           categoryId: 'cat-transport', accountId: 'acc-3' },
-  { id: 't10',type: 'expense', amount: 156.80, date: daysAgo(10), description: 'iFood',          categoryId: 'cat-cafe',      accountId: 'acc-3' },
-  { id: 't11',type: 'income',  amount: 800,    date: daysAgo(8),  description: 'Freela design',  categoryId: 'cat-freelance', accountId: 'acc-1' },
-  { id: 't12',type: 'expense', amount: 89.00,  date: daysAgo(7),  description: 'Conta de luz',   categoryId: 'cat-bills',     accountId: 'acc-1', recurring: true },
-  { id: 't13',type: 'expense', amount: 124.50, date: daysAgo(5),  description: 'Camiseta',       categoryId: 'cat-clothes',   accountId: 'acc-3' },
-  { id: 't14',type: 'expense', amount: 45.00,  date: daysAgo(4),  description: 'Cinema',         categoryId: 'cat-leisure',   accountId: 'acc-1' },
-  { id: 't15',type: 'expense', amount: 32.50,  date: daysAgo(2),  description: 'Padaria',        categoryId: 'cat-food',      accountId: 'acc-4' },
-  { id: 't16',type: 'expense', amount: 78.90,  date: daysAgo(1),  description: 'Restaurante',    categoryId: 'cat-cafe',      accountId: 'acc-3' },
-];
-
-const SAMPLE_BUDGETS = [
-  { categoryId: 'cat-food',      amount: 700 },
-  { categoryId: 'cat-transport', amount: 500 },
-  { categoryId: 'cat-leisure',   amount: 200 },
-  { categoryId: 'cat-cafe',      amount: 300 },
-  { categoryId: 'cat-shopping',  amount: 250 },
-  { categoryId: 'cat-bills',     amount: 200 },
-];
-
-const SAMPLE_GOALS = [
-  { id: 'g1', name: 'Reserva de Emergência', target: 18000, saved: 8500, deadline: '2026-12-31', icon: 'shield', color: '#86c46a' },
-  { id: 'g2', name: 'Viagem pra Europa',     target: 12000, saved: 2400, deadline: '2027-06-01', icon: 'plane',  color: '#7cb8e8' },
-  { id: 'g3', name: 'MacBook novo',          target: 9500,  saved: 1200, deadline: '2026-09-30', icon: 'star',   color: '#c8e87c' },
-];
+// Sem dados de exemplo - usuario começa do zero pelo onboarding
+const SAMPLE_ACCOUNTS = [];
+const SAMPLE_TRANSACTIONS = [];
+const SAMPLE_BUDGETS = [];
+const SAMPLE_GOALS = [];
 
 /* =========================================================
    HELPERS
@@ -157,6 +122,14 @@ const formatBRL = (n) => {
 };
 const formatBRLShort = (n) => {
   if (Math.abs(n) >= 1000) return 'R$ ' + (n / 1000).toFixed(1).replace('.', ',') + 'k';
+  return formatBRL(n);
+};
+// Para uso em cards apertados: abrevia só valores muito grandes (>= 100 mil)
+const formatBRLCompact = (n) => {
+  const abs = Math.abs(n);
+  const sign = n < 0 ? '-' : '';
+  if (abs >= 1_000_000) return sign + 'R$ ' + (abs / 1_000_000).toFixed(2).replace('.', ',') + ' mi';
+  if (abs >= 100_000)   return sign + 'R$ ' + (abs / 1_000).toFixed(1).replace('.', ',') + ' mil';
   return formatBRL(n);
 };
 const formatDate = (dateStr) => {
@@ -203,6 +176,8 @@ const initialState = {
   budgets: SAMPLE_BUDGETS,
   goals: SAMPLE_GOALS,
   emergencyTarget: 6, // meses de despesas
+  userName: '',
+  onboardingDone: false,
 };
 
 function reducer(state, action) {
@@ -226,6 +201,12 @@ function reducer(state, action) {
     case 'ADD_CATEGORY': return { ...state, categories: [...state.categories, { ...action.payload, id: uid() }] };
     case 'DELETE_CATEGORY': return { ...state, categories: state.categories.filter(c => c.id !== action.payload) };
     case 'RESET': return initialState;
+    case 'FINISH_ONBOARDING': return {
+      ...initialState,
+      userName: action.payload.userName,
+      accounts: action.payload.accounts,
+      onboardingDone: true,
+    };
     default: return state;
   }
 }
@@ -276,6 +257,10 @@ export default function App() {
         </div>
       </div>
     );
+  }
+
+  if (!state.onboardingDone) {
+    return <Onboarding dispatch={dispatch} />;
   }
 
   const sharedProps = { state, dispatch, hideBalance, setHideBalance, refDate, setRefDate, openAdd: (d) => setQuickAdd(d || {}) };
@@ -331,7 +316,7 @@ export default function App() {
         </aside>
 
         {/* CONTEÚDO */}
-        <main className="flex-1 min-w-0 pb-24 md:pb-8">
+        <main className="flex-1 min-w-0 pb-24 md:pb-8 pt-[env(safe-area-inset-top)] md:pt-0">
           {tab === 'dashboard'    && <Dashboard {...sharedProps} setTab={setTab} />}
           {tab === 'transactions' && <Transactions {...sharedProps} />}
           {tab === 'budgets'      && <Budgets {...sharedProps} />}
@@ -342,16 +327,16 @@ export default function App() {
       </div>
 
       {/* BOTTOM NAV MOBILE */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 border-t backdrop-blur-xl z-30"
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 border-t backdrop-blur-xl z-30 pb-[env(safe-area-inset-bottom)]"
         style={{ borderColor: T.border, background: 'rgba(13,13,12,0.92)' }}>
-        <div className="flex justify-around items-center px-1 py-2">
-          {tabs.slice(0, 5).map(t => {
+        <div className="flex justify-around items-center px-0.5 py-2">
+          {tabs.map(t => {
             const Ico = t.icon; const active = tab === t.id;
             return (
               <button key={t.id} onClick={() => setTab(t.id)}
-                className="flex flex-col items-center gap-1 px-2 py-1.5 rounded-lg transition-all flex-1">
-                <Ico size={20} strokeWidth={active ? 2.4 : 1.8} style={{ color: active ? T.accent : T.textDim }} />
-                <span className="text-[10px] font-medium" style={{ color: active ? T.text : T.textDim }}>{t.label}</span>
+                className="flex flex-col items-center gap-1 px-1 py-1.5 rounded-lg transition-all flex-1 min-w-0">
+                <Ico size={19} strokeWidth={active ? 2.4 : 1.8} style={{ color: active ? T.accent : T.textDim }} />
+                <span className="text-[9px] font-medium truncate max-w-full" style={{ color: active ? T.text : T.textDim }}>{t.label}</span>
               </button>
             );
           })}
@@ -360,7 +345,7 @@ export default function App() {
 
       {/* FAB MOBILE */}
       <button onClick={() => setQuickAdd({})}
-        className="md:hidden fixed bottom-20 right-5 w-14 h-14 rounded-full flex items-center justify-center shadow-2xl z-30 active:scale-95 transition-transform"
+        className="md:hidden fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-5 w-14 h-14 rounded-full flex items-center justify-center shadow-2xl z-30 active:scale-95 transition-transform"
         style={{ background: T.accent, boxShadow: '0 10px 30px rgba(200,232,124,0.35)' }}>
         <Plus size={26} strokeWidth={2.5} style={{ color: T.bg }} />
       </button>
@@ -437,7 +422,7 @@ function Dashboard({ state, dispatch, hideBalance, setHideBalance, refDate, setR
       {/* Header */}
       <header className="flex items-start justify-between mb-8">
         <div>
-          <p className="text-sm" style={{ color: T.textDim }}>{saudacao()}</p>
+          <p className="text-sm" style={{ color: T.textDim }}>{saudacao()}{state.userName ? `, ${state.userName}` : ''}</p>
           <h2 className="font-display text-3xl md:text-4xl mt-1">Sua visão geral</h2>
         </div>
         <button onClick={() => setHideBalance(!hideBalance)}
@@ -644,10 +629,10 @@ function Metric({ label, value, color, icon: Icon, hide, signed }) {
 
 function saudacao() {
   const h = new Date().getHours();
-  if (h < 5) return 'Boa madrugada,';
-  if (h < 12) return 'Bom dia,';
-  if (h < 18) return 'Boa tarde,';
-  return 'Boa noite,';
+  if (h < 5) return 'Boa madrugada';
+  if (h < 12) return 'Bom dia';
+  if (h < 18) return 'Boa tarde';
+  return 'Boa noite';
 }
 
 /* =========================================================
@@ -801,19 +786,19 @@ function Transactions({ state, dispatch, hideBalance, refDate, setRefDate, openA
       </header>
 
       {/* Resumo do filtro */}
-      <div className="grid grid-cols-3 gap-3 mb-5">
-        <div className="rounded-xl p-4" style={{ background: T.card, border: `1px solid ${T.border}` }}>
-          <p className="text-xs uppercase tracking-wider mb-1" style={{ color: T.textDim }}>Entradas</p>
-          <p className="font-display tabular text-xl" style={{ color: T.income }}>{hideBalance ? '•••' : formatBRL(totalIn)}</p>
+      <div className="grid grid-cols-3 gap-2 md:gap-3 mb-5">
+        <div className="rounded-xl p-3 md:p-4 min-w-0 overflow-hidden" style={{ background: T.card, border: `1px solid ${T.border}` }}>
+          <p className="text-[10px] md:text-xs uppercase tracking-wider mb-1 truncate" style={{ color: T.textDim }}>Entradas</p>
+          <p className="font-display tabular text-base md:text-xl truncate" style={{ color: T.income }}>{hideBalance ? '•••' : formatBRLCompact(totalIn)}</p>
         </div>
-        <div className="rounded-xl p-4" style={{ background: T.card, border: `1px solid ${T.border}` }}>
-          <p className="text-xs uppercase tracking-wider mb-1" style={{ color: T.textDim }}>Saídas</p>
-          <p className="font-display tabular text-xl" style={{ color: T.expense }}>{hideBalance ? '•••' : formatBRL(totalOut)}</p>
+        <div className="rounded-xl p-3 md:p-4 min-w-0 overflow-hidden" style={{ background: T.card, border: `1px solid ${T.border}` }}>
+          <p className="text-[10px] md:text-xs uppercase tracking-wider mb-1 truncate" style={{ color: T.textDim }}>Saídas</p>
+          <p className="font-display tabular text-base md:text-xl truncate" style={{ color: T.expense }}>{hideBalance ? '•••' : formatBRLCompact(totalOut)}</p>
         </div>
-        <div className="rounded-xl p-4" style={{ background: T.card, border: `1px solid ${T.border}` }}>
-          <p className="text-xs uppercase tracking-wider mb-1" style={{ color: T.textDim }}>Resultado</p>
-          <p className="font-display tabular text-xl" style={{ color: totalIn - totalOut >= 0 ? T.income : T.expense }}>
-            {hideBalance ? '•••' : formatBRL(totalIn - totalOut)}
+        <div className="rounded-xl p-3 md:p-4 min-w-0 overflow-hidden" style={{ background: T.card, border: `1px solid ${T.border}` }}>
+          <p className="text-[10px] md:text-xs uppercase tracking-wider mb-1 truncate" style={{ color: T.textDim }}>Resultado</p>
+          <p className="font-display tabular text-base md:text-xl truncate" style={{ color: totalIn - totalOut >= 0 ? T.income : T.expense }}>
+            {hideBalance ? '•••' : formatBRLCompact(totalIn - totalOut)}
           </p>
         </div>
       </div>
@@ -1694,12 +1679,12 @@ function Settings({ state, dispatch }) {
           Próximos passos planejados: importar extratos OFX/CSV, exportar relatórios em PDF, sincronização entre dispositivos e versão mobile nativa.
         </p>
         <button onClick={() => {
-            if (window.confirm('Tem certeza? Isso vai apagar todas as suas transações, contas, orçamentos e metas.')) {
+            if (window.confirm('Tem certeza? Isso vai apagar TUDO (transações, contas, orçamentos e metas) e te levar de volta pra tela inicial de cadastro.')) {
               dispatch({ type: 'RESET' });
             }
           }}
           className="text-xs px-3 py-2 rounded-lg" style={{ background: T.expense + '15', color: T.expense }}>
-          Restaurar dados de exemplo
+          Apagar tudo e recomeçar
         </button>
       </section>
 
@@ -1818,6 +1803,193 @@ function EmptyState({ icon: Icon, title, desc, action, actionLabel }) {
           {actionLabel}
         </button>
       )}
+    </div>
+  );
+}
+
+/* =========================================================
+   ONBOARDING - PRIMEIRA VEZ NO APP
+   ========================================================= */
+function Onboarding({ dispatch }) {
+  const [step, setStep] = useState(0);
+  const [userName, setUserName] = useState('');
+  const [accountName, setAccountName] = useState('Conta Corrente');
+  const [accountType, setAccountType] = useState('checking');
+  const [accountBalance, setAccountBalance] = useState('');
+
+  const next = () => {
+    if (step === 0) return setStep(1);
+    if (step === 1) {
+      if (!userName.trim()) return alert('Como você quer ser chamado?');
+      return setStep(2);
+    }
+    if (step === 2) {
+      if (!accountName.trim()) return alert('Dê um nome à sua conta');
+      const account = {
+        id: uid(),
+        name: accountName.trim(),
+        type: accountType,
+        balance: parseFloat(accountBalance) || 0,
+        icon: accountType === 'cash' ? 'cash' : accountType === 'credit' ? 'card' : 'bank',
+        color: accountType === 'savings' ? T.income : T.accent,
+      };
+      if (accountType === 'credit') {
+        account.balance = 0;
+        account.limit = parseFloat(accountBalance) || 0;
+        account.invoice = 0;
+        account.dueDay = 10;
+      }
+      dispatch({
+        type: 'FINISH_ONBOARDING',
+        payload: { userName: userName.trim(), accounts: [account] }
+      });
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col font-body pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]" style={{ background: T.bg, color: T.text }}>
+      <style>{FONT_LINK}</style>
+
+      {/* Barra de progresso */}
+      <div className="px-6 pt-8 pb-4">
+        <div className="flex gap-2">
+          {[0, 1, 2].map(i => (
+            <div key={i} className="flex-1 h-1 rounded-full transition-all"
+              style={{ background: i <= step ? T.accent : T.border }} />
+          ))}
+        </div>
+      </div>
+
+      <div className="flex-1 flex items-center justify-center px-6 py-8">
+        <div className="w-full max-w-md slide-up" key={step}>
+          {step === 0 && (
+            <div className="text-center">
+              <div className="w-20 h-20 rounded-3xl mx-auto mb-6 flex items-center justify-center"
+                   style={{ background: T.accent }}>
+                <span className="font-display font-bold text-4xl" style={{ color: T.bg }}>$</span>
+              </div>
+              <h1 className="font-display text-4xl md:text-5xl mb-3 leading-tight">
+                Bem-vindo ao <span style={{ color: T.accent }}>Tesouro</span>
+              </h1>
+              <p className="text-base mb-8 leading-relaxed" style={{ color: T.textDim }}>
+                Seu app pessoal pra organizar dinheiro, controlar gastos e alcançar suas metas.
+                Vamos te configurar em 30 segundos.
+              </p>
+              <button onClick={next}
+                className="w-full py-4 rounded-2xl font-semibold text-base transition-transform active:scale-[0.98]"
+                style={{ background: T.accent, color: T.bg }}>
+                Começar
+              </button>
+              <p className="text-xs mt-4" style={{ color: T.textFaint }}>
+                🔒 Seus dados ficam só no seu aparelho. Privacidade total.
+              </p>
+            </div>
+          )}
+
+          {step === 1 && (
+            <div>
+              <p className="text-sm mb-2" style={{ color: T.textDim }}>Passo 1 de 2</p>
+              <h2 className="font-display text-3xl md:text-4xl mb-2">Como você quer ser chamado?</h2>
+              <p className="text-sm mb-8" style={{ color: T.textDim }}>
+                Vai aparecer só pra você nas mensagens do app.
+              </p>
+              <input
+                value={userName}
+                onChange={e => setUserName(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && next()}
+                placeholder="Seu nome ou apelido"
+                autoFocus
+                className="w-full py-4 px-4 rounded-2xl outline-none text-lg mb-6"
+                style={{ background: T.card, border: `1px solid ${T.border}`, color: T.text }}
+              />
+              <div className="flex gap-3">
+                <button onClick={() => setStep(0)}
+                  className="px-6 py-4 rounded-2xl font-medium text-sm"
+                  style={{ background: T.card, color: T.text, border: `1px solid ${T.border}` }}>
+                  Voltar
+                </button>
+                <button onClick={next}
+                  className="flex-1 py-4 rounded-2xl font-semibold"
+                  style={{ background: T.accent, color: T.bg }}>
+                  Próximo
+                </button>
+              </div>
+            </div>
+          )}
+
+          {step === 2 && (
+            <div>
+              <p className="text-sm mb-2" style={{ color: T.textDim }}>Passo 2 de 2</p>
+              <h2 className="font-display text-3xl md:text-4xl mb-2">Sua primeira conta</h2>
+              <p className="text-sm mb-6" style={{ color: T.textDim }}>
+                Pode ser sua conta do banco, carteira, ou cartão de crédito. Você pode adicionar mais depois.
+              </p>
+
+              <Field label="Nome da conta">
+                <input
+                  value={accountName}
+                  onChange={e => setAccountName(e.target.value)}
+                  placeholder="ex: Nubank, Itaú, Carteira"
+                  className="w-full py-3 px-4 rounded-xl outline-none"
+                  style={{ background: T.card, border: `1px solid ${T.border}`, color: T.text }}
+                />
+              </Field>
+
+              <Field label="Tipo">
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    ['checking', 'Conta corrente'],
+                    ['savings',  'Poupança'],
+                    ['credit',   'Cartão crédito'],
+                    ['cash',     'Dinheiro']
+                  ].map(([v, l]) => (
+                    <button key={v} onClick={() => setAccountType(v)}
+                      className="py-3 rounded-xl text-sm transition-all"
+                      style={{
+                        background: accountType === v ? T.accent : T.card,
+                        color: accountType === v ? T.bg : T.text,
+                        border: `1px solid ${accountType === v ? T.accent : T.border}`,
+                        fontWeight: accountType === v ? 600 : 500,
+                      }}>
+                      {l}
+                    </button>
+                  ))}
+                </div>
+              </Field>
+
+              <Field label={accountType === 'credit' ? 'Limite do cartão (R$)' : 'Saldo atual (R$)'}>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={accountBalance}
+                  onChange={e => setAccountBalance(e.target.value)}
+                  placeholder="0,00"
+                  className="w-full py-3 px-4 rounded-xl outline-none font-display tabular text-2xl"
+                  style={{ background: T.card, border: `1px solid ${T.border}`, color: T.text }}
+                />
+                <p className="text-xs mt-2" style={{ color: T.textFaint }}>
+                  {accountType === 'credit'
+                    ? 'Pode deixar 0 e ajustar depois.'
+                    : 'Pode deixar 0 e ir registrando aos poucos.'}
+                </p>
+              </Field>
+
+              <div className="flex gap-3 mt-6">
+                <button onClick={() => setStep(1)}
+                  className="px-6 py-4 rounded-2xl font-medium text-sm"
+                  style={{ background: T.card, color: T.text, border: `1px solid ${T.border}` }}>
+                  Voltar
+                </button>
+                <button onClick={next}
+                  className="flex-1 py-4 rounded-2xl font-semibold"
+                  style={{ background: T.accent, color: T.bg }}>
+                  Concluir
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
