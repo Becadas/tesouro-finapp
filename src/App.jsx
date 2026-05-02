@@ -6,7 +6,8 @@ import {
   Gamepad2, GraduationCap, Plane, Coffee, Shirt, Zap, Phone, Briefcase, Gift,
   HelpCircle, X, Edit3, Trash2, Check, AlertCircle, ChevronRight, Flame, Sparkles,
   ArrowUpRight, ArrowDownRight, Eye, EyeOff, MoreVertical, RefreshCw, PieChart as PieChartIcon,
-  Repeat, Lightbulb, ShieldCheck, Bell, Moon, Sun, ChevronLeft, DollarSign, Tag
+  Repeat, Lightbulb, ShieldCheck, Bell, Moon, Sun, ChevronLeft, DollarSign, Tag,
+  Download, Upload, Save
 } from 'lucide-react';
 import {
   PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis,
@@ -861,6 +862,7 @@ function TransactionRow({ tx, categories, accounts, hideBalance, onEdit, onDelet
   const acc = accounts.find(a => a.id === tx.accountId);
   const Ico = cat ? (ICON_MAP[cat.icon] || HelpCircle) : HelpCircle;
   const [menu, setMenu] = useState(false);
+  const [menuPos, setMenuPos] = useState({ top: 0, right: 0 });
 
   return (
     <div className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-black/20 relative"
@@ -886,24 +888,38 @@ function TransactionRow({ tx, categories, accounts, hideBalance, onEdit, onDelet
         </p>
       </div>
       {!compact && (
-        <div className="relative">
-          <button onClick={() => setMenu(!menu)}
-            className="p-2 rounded-lg opacity-0 group-hover:opacity-100 md:opacity-100 transition-opacity"
+        <div className="relative flex-shrink-0">
+          <button onClick={(e) => {
+              if (!menu) {
+                const rect = e.currentTarget.getBoundingClientRect();
+                setMenuPos({ top: rect.bottom + 4, right: window.innerWidth - rect.right });
+              }
+              setMenu(!menu);
+            }}
+            className="p-2 rounded-lg transition-opacity"
             style={{ color: T.textDim }}>
-            <MoreVertical size={15} />
+            <MoreVertical size={16} />
           </button>
           {menu && (
             <>
-              <div className="fixed inset-0 z-10" onClick={() => setMenu(false)} />
-              <div className="absolute right-0 top-full mt-1 rounded-lg overflow-hidden z-20 min-w-[140px] scale-in"
-                style={{ background: T.bgAlt, border: `1px solid ${T.border}` }}>
+              <div className="fixed inset-0 z-40" onClick={() => setMenu(false)} />
+              <div className="fixed rounded-xl overflow-hidden z-50 min-w-[160px] shadow-2xl scale-in"
+                style={{
+                  top: menuPos.top,
+                  right: menuPos.right,
+                  background: T.bgAlt,
+                  border: `1px solid ${T.borderLight}`,
+                }}>
                 <button onClick={() => { onEdit(); setMenu(false); }}
-                  className="w-full px-4 py-2 text-sm flex items-center gap-2 hover:bg-black/30">
-                  <Edit3 size={13} /> Editar
+                  className="w-full px-4 py-3 text-sm flex items-center gap-2.5 hover:bg-black/30 active:bg-black/40"
+                  style={{ color: T.text }}>
+                  <Edit3 size={14} /> Editar
                 </button>
+                <div style={{ height: 1, background: T.border }} />
                 <button onClick={() => { onDelete(); setMenu(false); }}
-                  className="w-full px-4 py-2 text-sm flex items-center gap-2 hover:bg-black/30" style={{ color: T.expense }}>
-                  <Trash2 size={13} /> Excluir
+                  className="w-full px-4 py-3 text-sm flex items-center gap-2.5 hover:bg-black/30 active:bg-black/40"
+                  style={{ color: T.expense }}>
+                  <Trash2 size={14} /> Excluir
                 </button>
               </div>
             </>
@@ -1054,23 +1070,57 @@ function Field({ label, children }) {
 }
 
 function Modal({ children, onClose, title }) {
+  const contentRef = useRef(null);
+
   useEffect(() => {
     const fn = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', fn);
+    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    return () => { window.removeEventListener('keydown', fn); document.body.style.overflow = ''; };
+
+    // Quando um input ganha foco, garante que ele esteja visível acima do teclado
+    const handleFocus = (e) => {
+      if (!contentRef.current) return;
+      const tag = e.target.tagName;
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') return;
+      // Espera o teclado abrir antes de fazer scroll (iOS demora ~300ms)
+      setTimeout(() => {
+        try {
+          e.target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } catch { /* navegador antigo */ }
+      }, 350);
+    };
+
+    const node = contentRef.current;
+    if (node) node.addEventListener('focusin', handleFocus);
+
+    return () => {
+      window.removeEventListener('keydown', fn);
+      if (node) node.removeEventListener('focusin', handleFocus);
+      document.body.style.overflow = prevOverflow;
+    };
   }, [onClose]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4"
       style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }} onClick={onClose}>
-      <div className="w-full md:max-w-md md:rounded-3xl rounded-t-3xl p-6 max-h-[92vh] overflow-y-auto slide-up"
-        style={{ background: T.card, border: `1px solid ${T.border}` }} onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-5">
+      <div ref={contentRef}
+        className="w-full md:max-w-md md:rounded-3xl rounded-t-3xl p-6 overflow-y-auto slide-up"
+        style={{
+          background: T.card,
+          border: `1px solid ${T.border}`,
+          maxHeight: '92dvh',
+          paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))',
+        }}
+        onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-5 sticky top-0 -mt-1 pt-1 pb-2 z-10"
+             style={{ background: T.card }}>
           <h2 className="font-display text-2xl">{title}</h2>
           <button onClick={onClose} className="p-2 rounded-lg" style={{ background: T.bgAlt }}><X size={16} /></button>
         </div>
         {children}
+        {/* Espaço extra pro teclado mobile não cobrir o último botão */}
+        <div className="md:hidden" style={{ height: '6rem' }} />
       </div>
     </div>
   );
@@ -1588,6 +1638,9 @@ function Reports({ state, refDate, setRefDate }) {
 function Settings({ state, dispatch }) {
   const [accModal, setAccModal] = useState(null);
   const [showCats, setShowCats] = useState(false);
+  const [quickBalanceId, setQuickBalanceId] = useState(null);
+  const [quickBalanceVal, setQuickBalanceVal] = useState('');
+  const fileInputRef = useRef(null);
 
   return (
     <div className="p-5 md:p-10 max-w-3xl mx-auto fade-in">
@@ -1605,36 +1658,104 @@ function Settings({ state, dispatch }) {
           </button>
         </div>
         <div className="rounded-2xl overflow-hidden" style={{ background: T.card, border: `1px solid ${T.border}` }}>
-          {state.accounts.map((a, i) => {
+          {state.accounts.length === 0 ? (
+            <div className="px-4 py-8 text-center">
+              <p className="text-sm" style={{ color: T.textDim }}>Nenhuma conta cadastrada</p>
+            </div>
+          ) : state.accounts.map((a, i) => {
             const Ico = ICON_MAP[a.icon] || Wallet;
             const typeName = { checking: 'Conta corrente', savings: 'Poupança', credit: 'Cartão de crédito', cash: 'Dinheiro' }[a.type] || a.type;
+            const isEditingBalance = quickBalanceId === a.id;
+
             return (
-              <button key={a.id} onClick={() => setAccModal(a)}
-                className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-black/20 transition-colors"
+              <div key={a.id}
+                className="flex items-center gap-3 px-4 py-3.5 transition-colors"
                 style={{ borderBottom: i < state.accounts.length - 1 ? `1px solid ${T.border}` : 'none' }}>
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center"
+                <button onClick={() => setAccModal(a)}
+                  className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 active:scale-95 transition-transform"
                   style={{ background: (a.color || T.accent) + '25', color: a.color || T.accent }}>
                   <Ico size={17} />
-                </div>
-                <div className="flex-1 text-left">
-                  <p className="font-medium text-sm">{a.name}</p>
+                </button>
+                <button onClick={() => setAccModal(a)} className="flex-1 text-left min-w-0">
+                  <p className="font-medium text-sm truncate">{a.name}</p>
                   <p className="text-xs" style={{ color: T.textDim }}>{typeName}</p>
-                </div>
-                <div className="text-right">
-                  {a.type === 'credit' ? (
-                    <>
-                      <p className="font-display tabular text-base" style={{ color: T.expense }}>{formatBRL(a.invoice || 0)}</p>
-                      <p className="text-xs" style={{ color: T.textDim }}>fatura · venc. dia {a.dueDay || 10}</p>
-                    </>
+                </button>
+                <div className="text-right flex-shrink-0">
+                  {isEditingBalance ? (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs" style={{ color: T.textDim }}>R$</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={quickBalanceVal}
+                        onChange={e => setQuickBalanceVal(e.target.value)}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') {
+                            const val = parseFloat(quickBalanceVal);
+                            if (!isNaN(val)) {
+                              if (a.type === 'credit') {
+                                dispatch({ type: 'UPDATE_ACCOUNT', payload: { ...a, invoice: val } });
+                              } else {
+                                dispatch({ type: 'UPDATE_ACCOUNT', payload: { ...a, balance: val } });
+                              }
+                            }
+                            setQuickBalanceId(null);
+                          }
+                          if (e.key === 'Escape') setQuickBalanceId(null);
+                        }}
+                        autoFocus
+                        className="w-24 py-1 px-2 rounded-lg text-right text-sm outline-none font-display tabular"
+                        style={{ background: T.bgAlt, border: `1px solid ${T.accent}`, color: T.text }}
+                      />
+                      <button onClick={() => {
+                          const val = parseFloat(quickBalanceVal);
+                          if (!isNaN(val)) {
+                            if (a.type === 'credit') {
+                              dispatch({ type: 'UPDATE_ACCOUNT', payload: { ...a, invoice: val } });
+                            } else {
+                              dispatch({ type: 'UPDATE_ACCOUNT', payload: { ...a, balance: val } });
+                            }
+                          }
+                          setQuickBalanceId(null);
+                        }}
+                        className="w-7 h-7 rounded-md flex items-center justify-center"
+                        style={{ background: T.accent, color: T.bg }}>
+                        <Check size={14} />
+                      </button>
+                      <button onClick={() => setQuickBalanceId(null)}
+                        className="w-7 h-7 rounded-md flex items-center justify-center"
+                        style={{ background: T.bgAlt, color: T.textDim }}>
+                        <X size={14} />
+                      </button>
+                    </div>
                   ) : (
-                    <p className="font-display tabular text-base">{formatBRL(a.balance || 0)}</p>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setQuickBalanceId(a.id);
+                        setQuickBalanceVal(a.type === 'credit' ? String(a.invoice || 0) : String(a.balance || 0));
+                      }}
+                      className="group/bal flex items-center gap-1.5 px-2 py-1 -mr-2 rounded-lg transition-colors hover:bg-black/20 active:bg-black/30"
+                    >
+                      {a.type === 'credit' ? (
+                        <div className="text-right">
+                          <p className="font-display tabular text-base" style={{ color: T.expense }}>{formatBRL(a.invoice || 0)}</p>
+                          <p className="text-[10px]" style={{ color: T.textDim }}>fatura · dia {a.dueDay || 10}</p>
+                        </div>
+                      ) : (
+                        <p className="font-display tabular text-base">{formatBRL(a.balance || 0)}</p>
+                      )}
+                      <Edit3 size={12} className="opacity-40 group-hover/bal:opacity-100 transition-opacity" style={{ color: T.textDim }} />
+                    </button>
                   )}
                 </div>
-                <ChevronRight size={14} style={{ color: T.textDim }} />
-              </button>
+              </div>
             );
           })}
         </div>
+        <p className="text-[10px] mt-2 px-1" style={{ color: T.textFaint }}>
+          Toque no valor pra ajustar o saldo rapidamente · Toque no ícone ou nome pra editar a conta
+        </p>
       </section>
 
       {/* Categorias */}
@@ -1667,6 +1788,110 @@ function Settings({ state, dispatch }) {
             })}
           </div>
         )}
+      </section>
+
+      {/* Backup / Exportar / Importar */}
+      <section className="mb-6">
+        <h3 className="font-semibold text-sm uppercase tracking-wider mb-3 px-1" style={{ color: T.textDim }}>Seus dados</h3>
+        <div className="rounded-2xl overflow-hidden" style={{ background: T.card, border: `1px solid ${T.border}` }}>
+          {/* Exportar */}
+          <button onClick={() => {
+              const data = {
+                _app: 'tesouro-finapp',
+                _version: 1,
+                _exported: new Date().toISOString(),
+                transactions: state.transactions,
+                accounts: state.accounts,
+                categories: state.categories,
+                budgets: state.budgets,
+                goals: state.goals,
+                userName: state.userName,
+              };
+              const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `tesouro-backup-${new Date().toISOString().slice(0, 10)}.json`;
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+              URL.revokeObjectURL(url);
+            }}
+            className="w-full flex items-center gap-3 px-4 py-4 hover:bg-black/20 active:bg-black/30 transition-colors"
+            style={{ borderBottom: `1px solid ${T.border}` }}>
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center"
+              style={{ background: T.accent + '25', color: T.accent }}>
+              <Download size={17} />
+            </div>
+            <div className="flex-1 text-left">
+              <p className="font-medium text-sm">Exportar backup</p>
+              <p className="text-xs" style={{ color: T.textDim }}>Salva um arquivo com todos os seus dados</p>
+            </div>
+            <ChevronRight size={14} style={{ color: T.textDim }} />
+          </button>
+
+          {/* Importar */}
+          <button onClick={() => fileInputRef.current?.click()}
+            className="w-full flex items-center gap-3 px-4 py-4 hover:bg-black/20 active:bg-black/30 transition-colors">
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center"
+              style={{ background: T.info + '25', color: T.info }}>
+              <Upload size={17} />
+            </div>
+            <div className="flex-1 text-left">
+              <p className="font-medium text-sm">Importar backup</p>
+              <p className="text-xs" style={{ color: T.textDim }}>Restaura dados de um arquivo exportado</p>
+            </div>
+            <ChevronRight size={14} style={{ color: T.textDim }} />
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              const reader = new FileReader();
+              reader.onload = (ev) => {
+                try {
+                  const data = JSON.parse(ev.target.result);
+                  if (data._app !== 'tesouro-finapp') {
+                    alert('Esse arquivo não é um backup do Tesouro.');
+                    return;
+                  }
+                  if (!window.confirm(
+                    `Importar backup de ${data._exported ? new Date(data._exported).toLocaleDateString('pt-BR') : 'data desconhecida'}?\n\n` +
+                    `Contas: ${data.accounts?.length || 0}\n` +
+                    `Transações: ${data.transactions?.length || 0}\n` +
+                    `Metas: ${data.goals?.length || 0}\n\n` +
+                    `⚠️ Isso vai SUBSTITUIR todos os dados atuais.`
+                  )) return;
+                  dispatch({
+                    type: 'HYDRATE',
+                    payload: {
+                      transactions: data.transactions || [],
+                      accounts: data.accounts || [],
+                      categories: data.categories || state.categories,
+                      budgets: data.budgets || [],
+                      goals: data.goals || [],
+                      userName: data.userName || state.userName,
+                      onboardingDone: true,
+                    },
+                  });
+                  alert('Backup importado com sucesso!');
+                } catch (err) {
+                  alert('Erro ao ler o arquivo. Certifique-se que é um backup válido do Tesouro.');
+                }
+              };
+              reader.readAsText(file);
+              // Reset o input pra permitir re-import do mesmo arquivo
+              e.target.value = '';
+            }}
+          />
+        </div>
+        <p className="text-[10px] mt-2 px-1" style={{ color: T.textFaint }}>
+          Recomendamos exportar um backup pelo menos uma vez por mês
+        </p>
       </section>
 
       {/* Sobre / Reset */}
@@ -1847,7 +2072,7 @@ function Onboarding({ dispatch }) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col font-body pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]" style={{ background: T.bg, color: T.text }}>
+    <div className="min-h-screen flex flex-col font-body pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] overflow-y-auto" style={{ background: T.bg, color: T.text }}>
       <style>{FONT_LINK}</style>
 
       {/* Barra de progresso */}
@@ -1860,7 +2085,7 @@ function Onboarding({ dispatch }) {
         </div>
       </div>
 
-      <div className="flex-1 flex items-center justify-center px-6 py-8">
+      <div className="flex-1 flex items-start md:items-center justify-center px-6 py-8 pb-32 md:pb-8">
         <div className="w-full max-w-md slide-up" key={step}>
           {step === 0 && (
             <div className="text-center">
